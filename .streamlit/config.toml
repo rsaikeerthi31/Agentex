@@ -1,0 +1,16 @@
+[theme]
+base = "dark"
+font = "Overpass:https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap, Arial, sans-serif"
+primaryColor = "#ffd000"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#151518"
+textColor = "#f3f2ee"
+borderColor = "#3a3a41"
+baseRadius = "0px"
+buttonRadius = "0px"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Management</title>
+<style>
+  body { font: 16px system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1c2733; }
+  main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  section { background: #fff; border: 1px solid #dde3e9; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  form { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
+  label { display: grid; gap: .25rem; font-size: .9rem; }
+  input, button { font: inherit; padding: .55rem .7rem; border-radius: 6px; border: 1px solid #b9c4ce; }
+  button { background: #14608c; border-color: #14608c; color: #fff; cursor: pointer; }
+  button.plain { background: #fff; color: #14608c; }
+  .table { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .6rem; border-bottom: 1px solid #e6ebef; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  [hidden] { display: none !important; }
+  #message { min-height: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Employee Management</h1><button id="logout" class="plain" hidden>Sign out</button></header>
+  <p id="message" role="status"></p>
+
+  <section id="welcome">
+    <h2>Sign in</h2>
+    <p>New here? Fill in the form and choose Create account. The first account is the administrator.</p>
+    <form id="account">
+      <label>Email <input name="email" type="email" required autocomplete="username"></label>
+      <label>Password <input name="password" type="password" minlength="8" required autocomplete="current-password"></label>
+      <button value="login">Sign in</button>
+      <button value="register" class="plain">Create account</button>
+    </form>
+  </section>
+
+  <section id="dashboard" hidden><h2>Dashboard</h2><p id="totals"></p><ul id="departments"></ul></section>
+
+  <section id="editor" hidden>
+    <h2 id="editor-title">Add employee</h2>
+    <form id="employee">
+      <label>Name <input name="name" maxlength="100" required></label>
+      <label>Email <input name="email" type="email" required></label>
+      <label>Department <input name="department" maxlength="100" required></label>
+      <label>Position <input name="position" maxlength="100" required></label>
+      <button>Save</button>
+      <button type="button" id="cancel" class="plain" hidden>Cancel</button>
+    </form>
+  </section>
+
+  <section id="list" hidden>
+    <h2>Employees</h2>
+    <p id="empty">No employees yet.</p>
+    <div class="table"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Position</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ['name', 'email', 'department', 'position'];
+let user = null, editing = null;
+
+async function api(method, path, body) {
+  const response = await fetch('/api/' + path, {
+    method, headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
+  const data = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Please check the form');
+  return data;
+}
+
+const run = action => async event => {
+  event?.preventDefault();
+  $('message').textContent = '';
+  try { await action(event); } catch (error) { $('message').textContent = error.message; }
+};
+
+function button(text, action) {
+  const b = document.createElement('button');
+  b.textContent = text; b.className = 'plain'; b.onclick = run(action);
+  return b;
+}
+
+function edit(employee) {
+  editing = employee?.id ?? null;
+  $('editor-title').textContent = employee ? 'Edit employee' : 'Add employee';
+  $('cancel').hidden = !employee;
+  $('employee').reset();
+  if (employee) for (const key of FIELDS) $('employee').elements[key].value = employee[key];
+}
+
+async function refresh() {
+  const admin = user?.role === 'admin';
+  $('welcome').hidden = !!user;
+  $('logout').hidden = $('list').hidden = !user;
+  $('dashboard').hidden = $('editor').hidden = !admin;
+  if (!user) return;
+  const employees = await api('GET', 'employees');
+  $('empty').hidden = employees.length > 0;
+  $('rows').replaceChildren(...employees.map(e => {
+    const row = document.createElement('tr');
+    for (const key of FIELDS) row.insertCell().textContent = e[key];
+    const actions = row.insertCell();
+    if (admin) actions.append(button('Edit', () => edit(e)), ' ', button('Delete', async () => {
+      if (!confirm(`Delete ${e.name}?`)) return;
+      await api('DELETE', 'employees/' + e.id); edit(null); await refresh();
+    }));
+    return row;
+  }));
+  if (admin) {
+    const d = await api('GET', 'dashboard');
+    $('totals').textContent = `Employees: ${d.employees}. User accounts: ${d.accounts}.`;
+    $('departments').replaceChildren(...Object.entries(d.by_department).map(([name, total]) => {
+      const item = document.createElement('li'); item.textContent = `${name}: ${total}`; return item;
+    }));
+  }
+}
+
+$('account').onsubmit = run(async event => {
+  const data = Object.fromEntries(new FormData(event.target));
+  if (event.submitter?.value === 'register') await api('POST', 'register', data);
+  user = await api('POST', 'login', data);
+  $('account').reset();
+  await refresh();
+});
+$('employee').onsubmit = run(async event => {
+  const data = Object.fromEntries(new FormData(event.target));
+  await api(editing ? 'PUT' : 'POST', 'employees' + (editing ? '/' + editing : ''), data);
+  edit(null); await refresh();
+});
+$('cancel').onclick = () => edit(null);
+$('logout').onclick = run(async () => { await api('POST', 'logout'); user = null; edit(null); await refresh(); });
+api('GET', 'me').then(me => { user = me; return refresh(); }).catch(() => {});
+</script>
+</body>
+</html>

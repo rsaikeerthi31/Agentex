@@ -1,0 +1,53 @@
+# Full stack: docker compose up --build
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ai_team
+      POSTGRES_DB: ai_team
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U ai_team
+      interval: 3s
+      retries: 20
+
+  sandbox:  # only builds the image; the backend starts containers from it
+    build: ./sandbox
+    image: ai-team-sandbox
+    command: "true"
+
+  backend:
+    build: .
+    image: ai-team
+    command: uvicorn app.api:app --host 0.0.0.0 --port 8000
+    environment:
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      MAX_TOKENS: ${MAX_TOKENS:-32000}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-5}
+      LOGFIRE_TOKEN: ${LOGFIRE_TOKEN:-}
+      DATABASE_URL: postgresql://ai_team:${POSTGRES_PASSWORD}@database:5432/ai_team
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - data:/code/data
+      - models:/root/.cache  # ChromaDB's embedding model
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      database: {condition: service_healthy}
+      sandbox: {condition: service_completed_successfully}
+
+  website:
+    image: ai-team
+    build: .
+    command: streamlit run ui/website.py --server.address 0.0.0.0 --server.port 8501
+    environment:
+      API_URL: http://backend:8000
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [backend]
+
+volumes:
+  database:
+  data:
+  models:

@@ -1,0 +1,147 @@
+/* AGENTEX: a metro map at night. Black ground, one colour per agent, yellow wherever a person must act. */
+:root { --ground: #000; --panel: #101012; --edge: #2c2c31; --text: #f3f2ee; --quiet: #a3a3ab; --you: #ffd000; --bad: #ff6259; }
+
+/* Streamlit's own header and advert would cover the design */
+[data-testid^="stSkillsNudge"] { display: none !important; }
+[data-testid="stHeader"] { display: none; }
+[data-stale="true"] { opacity: 1 !important; } /* no dimming while the page updates */
+[data-testid="stMainBlockContainer"] { padding-top: 0; max-width: 1360px; }
+
+/* Buttons: yellow is the next thing to do, outlined is everything else */
+.stButton button, .stFormSubmitButton button, .stDownloadButton button, .stPopover button {
+  border: 1px solid #5a5a63; background: transparent; color: var(--text); transition: background .15s, color .15s, border-color .15s; }
+:is(.stButton, .stFormSubmitButton, .stDownloadButton, .stPopover) button:hover { background: var(--text); border-color: var(--text); color: #000; }
+:is(.stButton, .stFormSubmitButton) button[kind^="primary"] { background: var(--you); border-color: var(--you); color: #000; font-weight: 700; }
+:is(.stButton, .stFormSubmitButton) button[kind^="primary"]:hover { background: #fff; border-color: #fff; color: #000; }
+button:focus-visible { outline: 3px solid #fff !important; outline-offset: 2px; }
+
+/* ---------- Logo ---------- */
+.logo { display: flex; align-items: center; font-weight: 800; font-size: clamp(3rem, 6vw, 5.2rem); line-height: 1; color: var(--text);
+  letter-spacing: .01em; perspective: 600px; }
+.logo span { display: inline-block; transform-origin: 50% 50%; animation: flap .5s calc(var(--n) * 90ms) both cubic-bezier(.2, .8, .3, 1.2); }
+img.cross { height: .72em; width: auto; margin: 0 0 .19em .04em; }
+.logo.small { font-size: 1.9rem; }
+@keyframes flap { from { transform: rotateX(-95deg); opacity: 0; } }
+@keyframes pop { from { transform: scale(0); } }
+
+/* ---------- Sign-in page ---------- */
+.metro { position: fixed; left: 0; top: 50%; width: min(58vw, 108vh); aspect-ratio: 10 / 9; transform: translateY(-50%); }
+.metro img { display: block; width: 100%; height: 100%; max-width: none; }
+.metro span { position: absolute; font-size: clamp(.8rem, 1.25vw, 1.15rem); font-weight: 600; line-height: 1.2; white-space: nowrap;
+  animation: arrive .4s calc(.6s + var(--n) * 90ms) both; }
+@keyframes arrive { from { opacity: 0; } }
+.st-key-gate { margin-left: auto; width: min(430px, 100%); min-height: 100vh; justify-content: center; padding: 2rem 0; }
+.st-key-gate [data-testid="stForm"] { padding: 0; }
+
+/* ---------- Header ---------- */
+.st-key-top { padding: 1rem 0 .9rem; }
+.st-key-top .stButton button { border-color: transparent; }
+.st-key-top .stButton button:disabled { border-color: transparent; border-bottom: 3px solid var(--you); color: var(--text); opacity: 1; }
+.who { color: var(--quiet); font-size: .9rem; text-align: right; }
+.ribbon { position: relative; height: 16px; margin: 0 calc(50% - 50vw) 1.25rem; overflow: hidden; }
+.ribbon i { display: block; height: 2px; background: var(--c); }
+.ribbon b { position: absolute; top: 0; left: 0; width: 90px; height: 16px; background: linear-gradient(90deg, transparent, #fff); animation: pass 9s 1s infinite ease-in-out backwards; }
+@keyframes pass { from { transform: translateX(-100px); } 45%, 100% { transform: translateX(100vw); } }
+[data-testid="stMain"] { overflow-x: hidden; }
+
+/* ---------- Dashboard ---------- */
+dl.totals.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1.25rem; margin: .5rem 0 1.5rem; padding: 0; }
+.totals dt { color: var(--quiet); font-weight: 400; margin-bottom: .4rem; }
+.totals dd { margin: 0; display: flex; gap: 4px; perspective: 500px; }
+.totals span { position: relative; min-width: 2.6rem; padding: .35rem .3rem .15rem; text-align: center; background: #1b1b1f; border-radius: 4px;
+  font-size: 2.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; animation: flap .5s calc(var(--n) * 120ms) both; }
+.totals span::after { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: rgb(0 0 0 / .6); }
+.totals .waiting span { color: var(--you); }
+.totals .failed span { color: var(--bad); }
+
+[class*="st-key-row-"] { border-top: 1px solid var(--edge); padding: .8rem 0; }
+.departure { display: grid; grid-template-columns: 7.5rem minmax(0, 1.4fr) minmax(170px, 1fr) 6.5rem; gap: 1.25rem; align-items: center;
+  animation: row .45s calc(var(--n) * 70ms) both; }
+.departure time, .departure small { color: var(--quiet); font-size: .9rem; }
+.departure small { display: block; margin-top: .2rem; }
+.departure b { font-size: 1.15rem; overflow-wrap: anywhere; }
+.departure.waiting strong { color: #000; background: var(--you); padding: .2rem .5rem .1rem; justify-self: start; }
+.departure.failed strong { color: var(--bad); }
+.departure.completed strong { color: var(--quiet); font-weight: 600; }
+@keyframes row { from { opacity: 0; transform: rotateX(-60deg); } }
+.dots { display: flex; align-items: center; }
+.dots i { flex: 1; height: 4px; background: #34343a; position: relative; }
+.dots i:last-child { flex: 0 0 10px; }
+.dots i::before { content: ""; position: absolute; left: 0; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: #34343a; }
+.dots .on, .dots .on::before { background: var(--c); }
+.dots .at::before { background: #fff; box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--c); z-index: 1; }
+
+/* ---------- The project line ---------- */
+ol.line.line { list-style: none; margin: .75rem 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(10, 1fr); }
+.line li { position: relative; margin: 0; padding: 2.7rem .5rem 0 0; font-size: .85rem; line-height: 1.3; }
+.line li::before { content: ""; position: absolute; top: .825rem; left: 0; right: 0; height: 8px; background: var(--c);
+  transform-origin: left; }
+.line li:last-child::before { right: auto; width: 1rem; }
+.line i { position: absolute; z-index: 1; top: .2rem; left: 0; width: 1.75rem; height: 1.75rem; box-sizing: border-box; border-radius: 50%;
+  background: #000; border: 5px solid var(--c); }
+/* only the map draws itself; a real project would flicker at every step */
+.line.map li::before { animation: lay .35s calc(var(--n) * 80ms) both; }
+.line.map i { animation: pop .3s calc(var(--n) * 80ms) both; }
+.line .you i { border-radius: 0; background: var(--you); border-color: #fff; }
+.line b, .line span { display: block; }
+.line b { font-size: .95rem; }
+.line span { color: var(--quiet); }
+@keyframes lay { from { transform: scaleX(0); } }
+
+.line .now::before, .line .next::before { background: #34343a; }
+.line .next i { border-color: #4a4a52; background: #000; }
+.line .next b { color: var(--quiet); font-weight: 600; }
+.line .done i { background: var(--c); border-color: var(--c); }
+.line .now i { background: #fff; border-color: var(--c); }
+.line .now b { color: #fff; }
+.line .now.waiting i { background: var(--you); border-color: #fff; animation: call 1.6s infinite; }
+.line .now.failed i { background: var(--bad); border-color: #fff; }
+.line .now.running i { animation: call 1.6s infinite; }
+/* the train that leaves the working station */
+.line .now.running::after { content: ""; position: absolute; top: .825rem; left: 0; width: 34px; height: 8px; border-radius: 4px; background: #fff;
+  animation: depart 1.6s infinite cubic-bezier(.5, 0, .4, 1); }
+@keyframes call { 0% { box-shadow: 0 0 0 0 var(--c); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
+@keyframes depart { from { left: 0; opacity: 1; } 75% { opacity: 1; } to { left: calc(100% - 34px); opacity: 0; } }
+
+/* The yellow sign: your decision */
+.st-key-sign { background: var(--you); padding: 1.25rem 1.5rem 1.5rem; animation: sign .5s both cubic-bezier(.2, .8, .3, 1); }
+.st-key-sign :is(h3, p, svg) { color: #000; }
+.st-key-sign button { border: 2px solid #000; background: transparent; color: #000; }
+.st-key-sign .stButton button[kind="primary"] { background: #000; border-color: #000; }
+.st-key-sign .stButton button[kind="primary"] p { color: #fff; }
+.st-key-sign .stButton button[kind="primary"]:hover, .st-key-sign .stPopover button:hover { background: #fff; border-color: #000; }
+.st-key-sign button[kind="primary"]:hover p { color: #000; }
+@keyframes sign { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* The log follows the line downwards */
+ol.log.log { list-style: none; margin: 0; padding: .25rem 0 0; }
+.log li { position: relative; margin: 0; padding: 0 .5rem 1.1rem 1.75rem; line-height: 1.4; }
+.log li::before { content: ""; position: absolute; left: 6px; top: .4rem; bottom: -.4rem; width: 4px; background: var(--c); }
+.log li:last-child::before { display: none; }
+.log li::after { content: ""; position: absolute; left: 0; top: .2rem; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
+  background: #000; border: 4px solid var(--c); }
+.log .you::after { border-radius: 0; background: var(--you); border-color: #fff; }
+.log time { float: right; color: var(--quiet); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.log p { margin: 0; overflow-wrap: anywhere; color: #d5d4d0; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 1000px) {
+  .metro { position: relative; top: 0; transform: none; width: min(100%, 460px); margin: 1rem auto 0; }
+  .st-key-gate { min-height: 0; margin: 0 auto; }
+  ol.line.line { grid-template-columns: 1fr; }
+  .line li, .line li:last-child { padding: 0 0 1rem 2.75rem; min-height: 2.6rem; }
+  .line li::before, .line li:last-child::before { left: .625rem; right: auto; top: .5rem; bottom: -.5rem; width: 8px; height: auto; transform-origin: top; }
+  .line.map li::before { animation-name: arrive; }
+  .line li:last-child::before { display: none; }
+  .line .now.running::after { display: none; }
+  .departure { grid-template-columns: 1fr auto; gap: .6rem 1rem; }
+  .departure time { order: 3; }
+  .departure div:nth-of-type(2) { order: 4; grid-column: 1 / -1; }
+  .who { display: none; }
+}
+
+/* Everything stays readable with movement turned off */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .ribbon b, .line .now.running::after { display: none; }
+}

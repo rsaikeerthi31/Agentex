@@ -1,0 +1,9 @@
+.venv/
+.env
+data/
+__pycache__/
+.pytest_cache/
+.logfire/
+*.db
+.vscode/
+docs/AGENTEX_Interview_Handbook.*
